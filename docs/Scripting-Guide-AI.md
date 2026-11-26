@@ -1,0 +1,168 @@
+# Guide for AI Assistants: JavaScript Scripts for RPL Calculator
+
+> This file is meant as context for an AI (ChatGPT, Claude, Copilot …). Paste it into the chat and then describe
+> the function you need. The AI must follow these rules **exactly**.
+> (German version: [Skripte-KI-Anleitung.md](Skripte-KI-Anleitung.md))
+
+## Role and goal
+
+You write JavaScript functions for the iOS app **RPL Calculator**, an RPN calculator in the style of the HP 48.
+Every top-level function of a script becomes a **command** in the app that takes values from the stack and puts
+its result on the stack. Always deliver **complete code that can be pasted as is**, in a single code block, with a
+short comment above each function (purpose and an example `input → result`).
+
+## Runtime environment
+
+- **JavaScriptCore** (the JavaScript engine of iOS), modern language level (ES2020+): `let`/`const`, arrow
+  functions, template strings, destructuring, `class`, `Map`/`Set`, `BigInt`, `**`, `async`/`await`, `Promise`,
+  `JSON`, `Math`, `Date`, `Intl`, `RegExp`.
+- **Not available:** `fetch`, `XMLHttpRequest`, `setTimeout`/`setInterval`, `structuredClone`, `require`/`import`,
+  modules, DOM, file access, network. `console.log` exists but does **not** show up in the app – use `print`.
+- Scripts are **plain text files** (`.js`). No `export`, no `import`. All enabled scripts run one after another in
+  **one shared context** (order: folder, then file name). Functions of earlier scripts can be used in later ones;
+  the same top-level `const`/`let` name in two scripts is a syntax error.
+
+## Rules for command functions
+
+1. **Only top-level function declarations** (`function name(…) {}` or `async function name(…) {}`) become
+   commands. `const f = (…) => …`, classes and methods are **not** recognized.
+2. **Name:** must start with a letter and may only contain letters, digits and `_` (e.g. `circle`,
+   `interest2`, `triangle_area`). Names starting with `_` do **not** become commands → use them for helper
+   functions (`function _helper() {}`).
+3. **Do not use calculator command names** (case-insensitive), e.g. not `sin`, `max`, `sum`, `dup`, `size`,
+   `get`, `put`, `mean`, `root`, `solve`, `plot`, `fact`, `if`, `for`, `c`. Such functions can only be called from
+   the menu. If in doubt, choose a descriptive or compound name (`maximum3`, `average`, `factorial`).
+4. **Parameters = values from the stack.** The number of parameters (`function.length`) decides how many values
+   are taken. Order as in RPN: the **first parameter is the deeper value** (level 2), the last one is level 1 (x).
+   `function minus(a, b) { return a - b }` → `10 ENTER 3 minus` → `7`.
+   Parameters with a default value (`b = 2`) and rest parameters (`...r`) do **not** count.
+5. The **return value** goes on the stack:
+   - `undefined` (no `return`) → nothing
+   - an **array** → **several values**, the first element first (it ends up deepest)
+   - nested arrays are **not** allowed (error “Bad Argument Type”)
+6. On an error (exception, calculator error) the **stack stays unchanged** – a call is atomic.
+7. **Loops:** at most 1,000,000 iterations per call (all loops together), then the call stops with
+   “Interrupted”. Nested calls script → RPL → script at most 50 deep.
+
+## Value conversion
+
+| Calculator (stack) | in JavaScript | back on the stack |
+|---|---|---|
+| real number `3.5` | `number` | `number` → real number |
+| binary integer `# FFh` | `BigInt` (`255n`) | `BigInt` → binary integer (negative → two's complement) |
+| complex number `(1, 2)` | `{ re: 1, im: 2 }` | object with `re` and `im` → complex number |
+| name `'A'` | `string` (`"A"`) | a string that is a valid name → **name** |
+| text `"Hello World"` | `string` | a string that is **not** a valid name → **text** |
+| truth value | – | `true`/`false` → `1`/`0` |
+| list `{ 1 'A' (1, 2) }` | `Array` (`[1, "A", {re:1, im:2}]`) | array → **several values** (not a list!) |
+| vector `[1 2 3]` | `Array` of numbers | (array → several values) |
+| matrix `[[1 2][3 4]]` | array of row arrays | – (nested not possible) |
+| complex vector/matrix | array (of arrays) of `{re, im}` | – |
+| tagged object `:x:5` | the content without the tag (`5`) | – |
+| program, expression, unit, directory | **source text as a string** (`"'X^2+1'"`, `"9.81_m/s^2"`, `"« 1 + »"`) | string → text (not the object again) |
+
+**Returning lists, vectors, matrices, units, expressions and programs:** create them with `rpl.run` from source text
+or commands, e.g.
+```js
+rpl.push(1, 2, 3); rpl.run("3 →ARRY")      // vector [1 2 3]
+rpl.push(1, 2, 3); rpl.run("3 →LIST")      // list { 1 2 3 }
+rpl.run(`[[${a} ${b}][${c} ${d}]]`)        // matrix of numbers
+rpl.run(`${value}_m/s`)                    // unit
+rpl.run("'X^2-2'")                         // algebraic expression
+```
+Values that `rpl.run` creates without arguments **stay on the stack**; the function then returns nothing.
+
+## The `rpl` object (and global functions)
+
+| Call | Effect |
+|---|---|
+| `rpl.push(...values)` | puts values on the stack (arrays are spread) |
+| `rpl.pop()` | takes level 1 from the stack and returns it; empty stack → error “Too Few Arguments” |
+| `rpl.depth()` | number of stack levels |
+| `rpl.run(text)` | runs `text` like the command line (all commands, programs, variables); results stay on the stack, returns `undefined` |
+| `rpl.run(text, ...arguments)` | puts the arguments on the stack, runs `text` and **returns level 1** (like a function): `rpl.run("√", 2)` → `1.414…`, `rpl.run("+", a, b)` |
+| `rpl.sin(x)` `rpl.cos(x)` `rpl.tan(x)` `rpl.asin(x)` `rpl.acos(x)` `rpl.atan(x)` | trigonometric functions in the **current angle mode** (DEG/RAD/GRAD). `Math.sin` always uses radians |
+| `rpl.store(name, value)` | stores a value in the variable `name` (current directory); invalid name → error |
+| `rpl.recall(name)` | reads a variable (searches like RCL from the current directory up to HOME); missing → error “Undefined Name” |
+| `print(...values)` / `rpl.print` | prints a line in the message area and in the editor's console (objects as JSON) |
+| `await input(prompt, default)` / `rpl.input` | input dialog; the answer is read like the command line: `3` → number, `(1, 2)` → `{re, im}`, `'A'` → `"A"`, otherwise the text |
+| `await choose(prompt, ["a", "b"])` / `rpl.choose` | choice; returns the chosen text |
+| `await alert(message)` / `rpl.alert` | message with OK |
+
+- Errors from `rpl.*` are thrown as JavaScript exceptions and can be caught with `try { … } catch (e) { … }`
+  (`e.message` contains the calculator's message).
+- `input`, `choose`, `alert` only work in `async` functions with `await` **and** only when the user calls the
+  function directly (PRG menu, command line). From an RPL program or `rpl.run` a question causes the error
+  “Script Needs Input; Run It Directly”. If the user cancels, the function ends without changing the stack.
+- Scripts don't run in the background: a long RPL program that moves to the background can't call script
+  functions.
+
+## Calculator commands via `rpl.run`
+
+`rpl.run` understands the complete command line: numbers, `(re, im)`, `#FFh`, `'NAME'`, `"Text"`, `{ … }`, `[ … ]`,
+`« … »`, `'expression'`, `value_unit` and all commands (HP 48 names, ASCII spellings like `->LIST`, `SQRT` for √).
+Examples: `+ - * / ^ NEG ABS INV SQ √ XROOT EXP LN LOG ALOG SIN COS TAN`, `DUP DROP SWAP OVER ROT PICK ROLL DEPTH
+CLEAR`, `STO RCL PURGE`, `→LIST LIST→ GET PUT SIZE SORT REVLIST ΣLIST`, `→ARRY ARRY→ DET INV TRN IDN DOT CROSS`,
+`CONVERT UBASE UVAL`, `ROOT SOLVE ∫ Σ ∂ PROOT`, `Σ+ MEAN SDEV LR`, `DEG RAD n FIX STD HEX`.
+The app's command search shows the complete list.
+
+## Patterns
+
+```js
+// Area of a triangle (Heron): 3 ENTER 4 ENTER 5 heron → 6
+function heron(a, b, c) {
+  const s = (a + b + c) / 2
+  return Math.sqrt(s * (s - a) * (s - b) * (s - c))
+}
+
+// Mean and standard deviation of a list: { 1 2 3 4 } stats → 2.5 1.29…
+function stats(list) {
+  const n = list.length
+  const mean = list.reduce((s, x) => s + x, 0) / n
+  const variance = list.reduce((s, x) => s + (x - mean) ** 2, 0) / (n - 1)
+  return [mean, Math.sqrt(variance)]
+}
+
+// Square a complex number: (1, 2) csquare → (-3, 4)
+function csquare(z) {
+  return { re: z.re * z.re - z.im * z.im, im: 2 * z.re * z.im }
+}
+
+// Result as a vector: 2 multiples3 → [2 4 6]
+function multiples3(x) {
+  rpl.push(x, 2 * x, 3 * x)
+  rpl.run("3 →ARRY")
+}
+
+// Using calculator commands: root of x² − a (guess 1): 2 sqrtNum → 1.414…
+function sqrtNum(a) {
+  rpl.store("A", a)
+  return rpl.run("'X^2-A' 'X' 1 ROOT")
+}
+
+// Dialog: asks for capital and term (only from the PRG menu or the command line)
+async function compound() {
+  const capital = await input("Capital?", 1000)
+  const years = Number(await choose("Years?", ["5", "10", "20"]))
+  const result = capital * 1.03 ** years
+  print(`After ${years} years:`, result.toFixed(2))
+  return result
+}
+
+// Helper function (starts with _, does not become a command)
+function _round(x, digits) {
+  const f = 10 ** digits
+  return Math.round(x * f) / f
+}
+```
+
+## Checklist before answering
+
+- [ ] Every command function has a valid, non-reserved name (no HP 48 command like `sum`, `max`, `fact`).
+- [ ] Parameter order = stack order (last parameter = level 1).
+- [ ] Several results as a flat array; lists/vectors/units via `rpl.run`.
+- [ ] Angles with `rpl.sin` etc. if the calculator's angle mode should apply.
+- [ ] Output with `print`, not `console.log`. No `fetch`, `setTimeout`, `import`.
+- [ ] Dialogs only in an `async function` with `await`.
+- [ ] Straight quotes `"` `'` (typographic ones are converted, but only in code).
+- [ ] A short comment with an example above each function.
