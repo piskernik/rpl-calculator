@@ -9,7 +9,7 @@ This repository does not contain the app's source code. It is the home for:
 - **example scripts** you can copy into the app
 - **Discussions** – questions, ideas, bug reports and shared scripts
 
-> **Beta:** The app is currently in testing via TestFlight → [Join the beta](TESTFLIGHT_LINK)
+> **Beta:** The app is currently in testing via TestFlight → [Join the beta](https://testflight.apple.com/join/MHC4zEGJ)
 
 ---
 
