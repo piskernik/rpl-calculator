@@ -5,6 +5,10 @@ can use it like any other command: in the PRG menu, on the command line, in RPL 
 guide assumes **no programming knowledge**.
 (German version: [Skripte-Anleitung.md](Skripte-Anleitung.md))
 
+> **RPL Plus:** running and editing scripts, games and Apple Intelligence in the editor are part of the one-time
+> in-app purchase “RPL Plus” (Settings → RPL Plus, with Family Sharing). Without Plus you can view all scripts,
+> including the examples, but not run or change them.
+
 **Contents**
 
 1. [Quick start](#1-quick-start)
@@ -23,8 +27,10 @@ guide assumes **no programming knowledge**.
 
 1. Open the scripts: press **⇧**, then the **VAR/PRG** key → **Edit Scripts…** (or in the “…” menu of the
    favorites bar under PRG).
-2. Tap **+** → **New Script**. The editor opens.
-3. Type:
+2. Tap **+** → **New Script** and enter a name (empty keeps “Untitled”); the script opens right away in the editor.
+   It starts with a template: a small function `newFunction` (doubles x)
+   with a help comment and explanations. Adapt it or replace it.
+3. Type for example:
    ```js
    // Area of a circle: 5 circle → 78.54
    function circle(r) {
@@ -51,7 +57,11 @@ guide assumes **no programming knowledge**.
   the same function name, the later one counts (the list shows a hint).
 
 **The editor** colours the code (keywords, texts, numbers, comments, calculator commands), indents new lines
-automatically and has a bar above the keyboard with `{ } ( ) [ ] ; = =>` and more characters. When there is an
+automatically and has a bar above the keyboard with `{ } ( ) [ ] ; = =>` and more characters. While you type, the bar
+also suggests completions in front of them: after `rpl.`, `Math.`, `g.` and `input.` their members, after two letters
+names from your scripts, global functions and keywords, inside `rpl.run("…")` calculator commands and after `@` in a
+doc comment `label`, `stack`, `example`. A tap completes the word (functions with `()` and the cursor inside); on a
+hardware keyboard **Tab** takes the first suggestion. When there is an
 error, the line is highlighted in red; tapping the error message jumps there. The magnifying glass at the top opens
 the search.
 
@@ -288,11 +298,45 @@ You create lists, vectors, matrices, units and expressions as a **result** with 
 
 ### 4.5 Where you can use script commands
 
-- **PRG menu → Scripts** (grouped by script file) – dialogs only work from here and from the command line.
+- **Scripts menu (JS)**: all functions grouped by script file, plus “Edit Scripts…”. Reach it via **… → Scripts**
+  or put it on a favorite key (“Add to Favorites” in the menu).
+- **PRG menu → Scripts** (the same list) – dialogs work from these menus, favorite keys and the command line.
+- **A single function as a favorite key:** set its star under **Favorite Functions** in the Scripts menu (or in
+  **Edit Favorites → Script Functions**).
 - **Command line:** just type the name, e.g. `5 circle`.
 - **RPL programs:** `« 5 circle 2 * »`.
 - **Favorites bar** and **program entry** with the keypad (⇧−).
 - Every call is **one UNDO step**.
+
+### 4.6 Help and short name
+
+A `/** … */` comment **directly above** a function is its help – just like the built-in keys:
+
+```js
+/**
+ * Area of a circle from its radius.
+ * @label CIRC
+ * @stack r → area
+ * @example 5 circle → 78.54
+ */
+function circle(r) {
+  return Math.PI * r * r
+}
+```
+
+| Entry | Effect |
+|---|---|
+| free text | description on the help card; the first paragraph is the subtitle in the Scripts menu and the command search (a blank line starts a new paragraph) |
+| `@label` | short name on the favorite key (at most 8 characters); without it the key shows the function name |
+| `@stack` | stack diagram; without it one is built from the parameters (`r → result`) |
+| `@example` | example line |
+
+Other tags such as `@param` or `@returns` do no harm, they are ignored. The help card appears on a **long press** on
+the function's favorite key and via ⓘ in the **command search** (script functions have their own section there,
+searchable by name, short name and description).
+
+The short name is **only the label** – the function is still called by its name (`5 circle`), so a short name can
+never clash with a calculator command.
 
 ---
 
@@ -393,6 +437,79 @@ Shows a choice and returns the chosen text.
 const shape = await choose("Shape?", ["Circle", "Square"])
 ```
 
+#### `await form(title, fields)` (also `rpl.form`)
+Asks for several values at once in a form. Each field is a text (the label) or an object `{ label, value, help }`
+with a default and a help text. The result is an array with one value per field, read like `input`; empty fields
+are `null`.
+```js
+const [amount, rate, years] = await form("Loan", [
+  "Amount",
+  { label: "Interest %", value: 3, help: "per year" },
+  { label: "Years", value: 10 }
+])
+```
+
+#### Live forms: results right in the form
+If you pass `form` an object with `update` and/or `solve` as third argument, the form calculates while you type:
+
+- `update(values, changed)` runs when the form opens and after every change of a field. `values` are the values of
+  all fields (read like `input`, empty fields `null`), `changed` is the index of the changed field (`null` when the
+  form opens). Return the new values: as an array by index or as an object by label, e.g. `{ Sum: a + b }`;
+  `undefined` leaves a field unchanged, `null` clears it. The field you are typing in is never overwritten.
+- `solve(values, index)` belongs to the **=** button next to fields with `solve: true` and returns the new value
+  of field `index`; `update` runs afterwards.
+- Fields with `output: true` only show what `update` calculates; they can't be edited.
+- Calculated numbers appear in the calculator's display format (e.g. 2 FIX). As long as a field shows the
+  calculated value, `update`, `solve` and the result of `form` get it at full precision.
+- The two functions must not be `async`. An error in them doesn't end the script; it appears in red below the
+  form. `rpl.run` and friends work, but changes to the stack and variables are discarded afterwards.
+
+Example: a loan calculator like the calculator's finance solver. The **=** button next to a field calculates it from
+the others; the total interest is always shown below.
+```js
+function tvmBalance(n, i, pv, pmt, fv) {
+  if (i === 0) return pv + pmt * n + fv
+  const q = Math.pow(1 + i, n)
+  return pv * q + pmt * (q - 1) / i + fv
+}
+
+async function loanCalculator() {
+  const values = await form("Loan", [
+    { label: "N", value: 360, solve: true, help: "number of monthly payments" },
+    { label: "I%YR", value: 6, solve: true, help: "interest per year in %" },
+    { label: "PV", value: 100000, solve: true, help: "loan amount" },
+    { label: "PMT", solve: true, help: "monthly payment (negative = you pay)" },
+    { label: "FV", value: 0, solve: true, help: "balance at the end" },
+    { label: "Interest", output: true }
+  ], {
+    update([n, rate, pv, pmt, fv]) {
+      if ([n, rate, pv, pmt, fv].includes(null)) return { Interest: null }
+      return { Interest: -(n * pmt + pv + fv) }
+    },
+    solve([n, rate, pv, pmt, fv], index) {
+      const i = rate / 100 / 12
+      const q = Math.pow(1 + i, n)
+      switch (index) {
+        case 0: return Math.log((pmt - fv * i) / (pmt + pv * i)) / Math.log(1 + i)
+        case 2: return -(fv + pmt * (q - 1) / i) / q
+        case 3: return -(pv * q + fv) * i / (q - 1)
+        case 4: return -(pv * q + pmt * (q - 1) / i)
+      }
+      // I%YR: bisection between 0 and 100 % per year
+      let low = 1e-9, high = 100
+      const f = r => tvmBalance(n, r / 1200, pv, pmt, fv)
+      if (f(low) * f(high) > 0) throw new Error("no interest rate found")
+      for (let step = 0; step < 100; step++) {
+        const mid = (low + high) / 2
+        if (f(low) * f(mid) <= 0) high = mid; else low = mid
+      }
+      return (low + high) / 2
+    }
+  })
+  return values[3]
+}
+```
+
 #### `await alert(message)` (also `rpl.alert`)
 Shows a message with OK and waits for it.
 ```js
@@ -403,6 +520,66 @@ await alert("Done!")
 **directly** (PRG menu or command line). From an RPL program the calculator reports “Script Needs Input; Run It
 Directly”. If you tap **Cancel**, the function ends without changing the stack. While a dialog is open, the keypad
 is locked.
+
+### Games
+
+#### `await game(options)` (also `rpl.game`)
+Starts a simple real-time game. The playing field replaces the stack and the favorites bar; the keypad stays
+usable below it. About 60 times a second the app calls `update(dt, input)` (game logic, `dt` = seconds since the
+last frame, at most 0.1) and then `draw(g)` (drawing). `end(value)` ends the game; `game` then returns `value`,
+and with `return` it goes on the stack. ✕ cancels the game and leaves the stack unchanged.
+
+| Option | Meaning |
+|---|---|
+| `width`, `height` | size of the playing field in your own units (default 100 × 100); it is scaled to fit the available space, origin at the top left |
+| `background` | background colour (default `"black"`) |
+| `controls` | `true` shows a D-pad and the buttons A/B |
+| `fullScreen` | `true`: the playing field uses the whole screen and covers the keypad (control it by tapping, dragging, the D-pad and A/B); without it the keypad stays usable below |
+| `update(dt, input)` | game logic per frame |
+| `draw(g)` | drawing per frame |
+
+**Drawing** with `g`: `g.clear(color)` (erase everything, optionally a new background colour), `g.rect(x, y, w, h, color)`,
+`g.circle(x, y, r, color)`, `g.line(x1, y1, x2, y2, color, width)` and `g.text(text, x, y, { size, color, align })`
+(`align`: `"left"`, `"center"`, `"right"`; emoji like `"🍎"` work too). Colours are CSS names (`"red"`, `"orange"`,
+`"skyblue"` …) or `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`; white if omitted.
+
+**Input** with `input`:
+- `input.tap`: `{ x, y }` if the field was tapped in this frame, otherwise `null`.
+- `input.touch`: `{ x, y }` while a finger is on the field (dragging).
+- `input.down(name)`: button held; `input.pressed(name)`: pressed in this frame. Names: `"up"`, `"down"`,
+  `"left"`, `"right"`, `"a"`, `"b"`.
+- Calculator keys count as pressed for one frame (they can't be held): 8/4/6/2 as directions, ENTER as `"a"`,
+  ⌫ as `"b"`, and also under their own name (`"7"`, `"SIN"`, `"ENTER"`, `"BACKSPACE"`).
+
+```js
+async function catchApples() {
+  let x = 50, y = 0, score = 0, misses = 0
+  return await game({
+    width: 100, height: 150, background: "#103020", controls: true,
+    update(dt, input) {
+      if (input.touch) x = input.touch.x
+      if (input.down("left")) x -= 60 * dt
+      if (input.down("right")) x += 60 * dt
+      y += 40 * dt
+      if (y >= 140) {
+        if (Math.abs(50 - x) < 14) score += 1; else misses += 1
+        if (misses >= 3) end(score)
+        y = 0
+      }
+    },
+    draw(g) {
+      g.clear()
+      g.text("🍎", 50, y - 8, { size: 12, align: "center" })
+      g.rect(x - 12, 140, 24, 6, "orange")
+      g.text(`${score}`, 4, 4, { size: 10 })
+    }
+  })
+}
+```
+
+Like dialogs, `game` only works when the function is called directly. An error in `update` or `draw` ends the game
+with a message; each frame may use at most 100,000 loop iterations. The game pauses while the app is in the
+background. A complete game is in the example script (`catchApples`).
 
 ---
 
@@ -587,3 +764,22 @@ You can have an AI (e.g. ChatGPT or Claude) write commands for you. First give i
 
 Copy the code into a new script and try it. If something doesn't work, give the AI the error message from the
 editor.
+
+### Apple Intelligence in the editor
+
+On devices with Apple Intelligence the editor has an ✨ **Apple Intelligence** menu at the top. The model runs on the
+device, offline, and your code never leaves it:
+
+- **Create Function…**: describe what the function should do. The field is prefilled with a template
+  (**Calculate:**, **Inputs (from the stack):**, **Result:**), e.g. “body mass index” / “weight in kg, height in m” / “BMI”. The
+  suggestion and its help comment are checked (does it load without errors? does the name hide a calculator command
+  or an existing function?) and improved once automatically if there's an error. **Insert** adds it after the
+  function at the cursor.
+- **Fix Error**: on a load error (also via **Fix** next to the error message) the model suggests a correction of the
+  affected function; **Replace** applies it.
+- **Explain Function** or **Explain Selection**: describes the function at the cursor or the selected code.
+- **Add Help Comment**: writes `/** … @label @stack @example */` above the function at the cursor.
+
+Nothing changes until you tap, and every suggestion can be edited like code you wrote yourself. The on-device model
+sees only one function at a time and can make mistakes – check the code before you run it. For larger scripts an
+external AI with the AI guide still helps.

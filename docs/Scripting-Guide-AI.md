@@ -42,7 +42,13 @@ short comment above each function (purpose and an example `input → result`).
    - nested arrays are **not** allowed (error “Bad Argument Type”)
 6. On an error (exception, calculator error) the **stack stays unchanged** – a call is atomic.
 7. **Loops:** at most 1,000,000 iterations per call (all loops together), then the call stops with
-   “Interrupted”. Nested calls script → RPL → script at most 50 deep.
+   “Interrupted”. Nested calls script → RPL → script at most 30 deep.
+
+8. **Help as a doc comment** directly above the function (only whitespace in between):
+   `/** Description … @label SHORT @stack a b → c @example 3 4 name → 5 */`, each tag on its own line.
+   The free text is the description (first paragraph = subtitle in the menu), `@label` the short name on the
+   favorite key (at most 8 characters, only a label – the function is called by its name), `@stack` the stack
+   diagram (otherwise built from the parameters), `@example` an example. Other tags are ignored.
 
 ## Value conversion
 
@@ -88,14 +94,32 @@ Values that `rpl.run` creates without arguments **stay on the stack**; the funct
 | `await input(prompt, default)` / `rpl.input` | input dialog; the answer is read like the command line: `3` → number, `(1, 2)` → `{re, im}`, `'A'` → `"A"`, otherwise the text |
 | `await choose(prompt, ["a", "b"])` / `rpl.choose` | choice; returns the chosen text |
 | `await alert(message)` / `rpl.alert` | message with OK |
+| `await form(title, fields)` / `rpl.form` | form with several fields; field = text (label) or `{ label, value, help }`; returns an array with one value per field (read like `input`, empty fields `null`), e.g. `const [a, b] = await form("Title", ["a", { label: "b", value: 2 }])`. **Live form:** fields may also have `output: true` (display only) or `solve: true` (= button); third argument `{ update(values, changed), solve(values, index) }` (synchronous, not `async`): `update` runs when the form opens (`changed` = `null`) and after every change and returns new values (array by index or object by label, `undefined` = unchanged, `null` = empty; the field being typed in is kept), `solve` returns the value of field `index` (then `update` runs); errors in them appear in the form and don't end the script; stack/variable changes in the callbacks are discarded; calculated numbers are shown in the display format but passed on exactly |
 
 - Errors from `rpl.*` are thrown as JavaScript exceptions and can be caught with `try { … } catch (e) { … }`
   (`e.message` contains the calculator's message).
-- `input`, `choose`, `alert` only work in `async` functions with `await` **and** only when the user calls the
-  function directly (PRG menu, command line). From an RPL program or `rpl.run` a question causes the error
+- `input`, `choose`, `alert`, `form` only work in `async` functions with `await` **and** only when the user calls the
+  function directly (Scripts menu JS, PRG menu, favorite key, command line). From an RPL program or `rpl.run` a question causes the error
   “Script Needs Input; Run It Directly”. If the user cancels, the function ends without changing the stack.
 - Scripts don't run in the background: a long RPL program that moves to the background can't call script
   functions.
+
+## Games with `game`
+
+`return await game({ width, height, background, controls, fullScreen, update(dt, input), draw(g) })` in an `async function`
+starts a real-time game (about 60 frames/s, `dt` ≤ 0.1 s). The playing field (default 100 × 100 units, origin at the
+top left, scaled to fit) replaces the stack and the favorites bar; the keypad stays usable.
+- `fullScreen: true`: playing field over the whole screen, keypad covered (then use `controls: true` or taps/dragging).
+- `end(value)` ends the game; `game` returns `value` (pushed with `return`). ✕ = cancel without changes.
+- `g.clear(color?)`, `g.rect(x, y, w, h, color)`, `g.circle(x, y, r, color)`, `g.line(x1, y1, x2, y2, color, width)`,
+  `g.text(text, x, y, { size, color, align })`; colours are CSS names or `#rgb`/`#rrggbb`/`#rrggbbaa` (invalid →
+  Bad Argument Value), white if omitted.
+- `input.tap` (`{x, y}` or `null`, one frame), `input.touch` (`{x, y}` while dragging), `input.down(name)` (held),
+  `input.pressed(name)` (pressed in this frame); names `up down left right a b` (D-pad with `controls: true`).
+  Calculator keys are pressed for one frame only: 8/4/6/2 = directions, ENTER = `a`, ⌫ = `b`, plus `"7"`, `"SIN"` etc.
+  For continuous movement use `down(...)` with `dt`; for calculator keys add `pressed(...)` with fixed steps.
+- Keep state in variables of the enclosing function. At most 100,000 loop iterations per frame; errors end the game.
+  Only when called directly (not from RPL programs).
 
 ## Calculator commands via `rpl.run`
 
@@ -156,6 +180,12 @@ function _round(x, digits) {
 }
 ```
 
+## Apple Intelligence in the app
+
+The app's editor has its own AI help (Apple Intelligence on the device, ✨ menu: create function, fix error, explain,
+help comment). It gets a short version of these rules (`ScriptAssistantPrompt.instructions`) and only one function
+as context. For longer scripts or several functions at once, use this guide.
+
 ## Checklist before answering
 
 - [ ] Every command function has a valid, non-reserved name (no HP 48 command like `sum`, `max`, `fact`).
@@ -165,4 +195,5 @@ function _round(x, digits) {
 - [ ] Output with `print`, not `console.log`. No `fetch`, `setTimeout`, `import`.
 - [ ] Dialogs only in an `async function` with `await`.
 - [ ] Straight quotes `"` `'` (typographic ones are converted, but only in code).
-- [ ] A short comment with an example above each function.
+- [ ] A doc comment `/** … */` above each command function with a description, `@stack`, `@example` and, for
+      long names, `@label`.

@@ -42,7 +42,13 @@ Codeblock, mit einem kurzen Kommentar über jeder Funktion (Zweck und Beispiel `
    - verschachtelte Arrays sind **nicht** erlaubt (Fehler „Bad Argument Type“)
 6. Bei einem Fehler (Ausnahme, Rechnerfehler) bleibt der **Stack unverändert** – ein Aufruf ist atomar.
 7. **Schleifen:** höchstens 1 000 000 Durchläufe pro Aufruf (alle Schleifen zusammen), danach Abbruch
-   „Interrupted“. Verschachtelte Aufrufe Skript → RPL → Skript höchstens 50 tief.
+   „Interrupted“. Verschachtelte Aufrufe Skript → RPL → Skript höchstens 30 tief.
+
+8. **Hilfe als Doc-Kommentar** direkt über der Funktion (nur Leerraum dazwischen):
+   `/** Beschreibung … @label KURZ @stack a b → c @example 3 4 name → 5 */`, jede Angabe in einer eigenen Zeile.
+   Der freie Text ist die Beschreibung (erster Absatz = Untertitel im Menü), `@label` der Kurzname der
+   Favoritentaste (höchstens 8 Zeichen, nur Beschriftung – aufgerufen wird mit dem Funktionsnamen), `@stack` das
+   Stack-Diagramm (sonst aus den Parametern), `@example` ein Beispiel. Andere Tags werden ignoriert.
 
 ## Umwandlung der Werte
 
@@ -88,14 +94,32 @@ Werte, die `rpl.run` ohne Argumente erzeugt, **bleiben auf dem Stack**; die Funk
 | `await input(frage, vorgabe)` / `rpl.input` | Eingabedialog; die Antwort wird wie die Befehlszeile gelesen: `3` → Zahl, `(1, 2)` → `{re, im}`, `'A'` → `"A"`, sonst der Text |
 | `await choose(frage, ["a", "b"])` / `rpl.choose` | Auswahl; liefert den gewählten Text |
 | `await alert(meldung)` / `rpl.alert` | Meldung mit OK |
+| `await form(titel, felder)` / `rpl.form` | Formular mit mehreren Feldern; Feld = Text (Beschriftung) oder `{ label, value, help }`; liefert ein Array mit einem Wert je Feld (gelesen wie `input`, leere Felder `null`), z.B. `const [a, b] = await form("Titel", ["a", { label: "b", value: 2 }])`. **Live-Formular:** Felder auch mit `output: true` (nur Anzeige) bzw. `solve: true` (=-Taste); drittes Argument `{ update(werte, geändert), solve(werte, index) }` (synchron, nicht `async`): `update` läuft beim Öffnen (`geändert` = `null`) und nach jeder Änderung und gibt neue Werte zurück (Array nach Index oder Objekt nach Beschriftung, `undefined` = unverändert, `null` = leer; das Feld, in dem getippt wird, bleibt), `solve` gibt den Wert des Felds `index` zurück (danach `update`); Fehler darin erscheinen im Formular und beenden das Skript nicht; Stack-/Variablenänderungen in den Rückrufen werden verworfen; berechnete Zahlen werden im Anzeigeformat gezeigt, aber exakt weitergegeben |
 
 - Fehler aus `rpl.*` werden als JavaScript-Ausnahme geworfen und lassen sich mit `try { … } catch (e) { … }`
   abfangen (`e.message` enthält die Meldung des Rechners).
-- `input`, `choose`, `alert` funktionieren nur in `async`-Funktionen mit `await` **und** nur, wenn der Nutzer
-  die Funktion direkt aufruft (PRG-Menü, Befehlszeile). Aus einem RPL-Programm oder `rpl.run` heraus führt eine
+- `input`, `choose`, `alert`, `form` funktionieren nur in `async`-Funktionen mit `await` **und** nur, wenn der Nutzer
+  die Funktion direkt aufruft (Skripte-Menü JS, PRG-Menü, Favoritentaste, Befehlszeile). Aus einem RPL-Programm oder `rpl.run` heraus führt eine
   Frage zum Fehler „Script Needs Input; Run It Directly“. Bricht der Nutzer ab, endet die Funktion ohne Änderung am Stack.
 - Skripte laufen nicht im Hintergrund: Ein langes RPL-Programm, das in den Hintergrund wechselt, kann keine
   Skriptfunktionen aufrufen.
+
+## Spiele mit `game`
+
+`return await game({ width, height, background, controls, fullScreen, update(dt, input), draw(g) })` in einer `async function`
+startet ein Echtzeit-Spiel (ca. 60 Bilder/s, `dt` ≤ 0,1 s). Die Spielfläche (Standard 100 × 100 Einheiten, Ursprung
+oben links, seitenrichtig skaliert) ersetzt Stack und Favoritenleiste; das Tastenfeld bleibt bedienbar.
+- `fullScreen: true`: Spielfläche über den ganzen Bildschirm, Tastenfeld verdeckt (dann `controls: true` oder Tippen/Ziehen zur Steuerung).
+- `end(wert)` beendet das Spiel; `game` liefert `wert` (kommt mit `return` auf den Stack). ✕ = Abbruch ohne Änderung.
+- `g.clear(farbe?)`, `g.rect(x, y, b, h, farbe)`, `g.circle(x, y, r, farbe)`, `g.line(x1, y1, x2, y2, farbe, breite)`,
+  `g.text(text, x, y, { size, color, align })`; Farben CSS-Namen oder `#rgb`/`#rrggbb`/`#rrggbbaa` (ungültig →
+  Bad Argument Value), ohne Angabe weiß.
+- `input.tap` (`{x, y}` oder `null`, ein Bild lang), `input.touch` (`{x, y}` beim Ziehen), `input.down(name)` (gehalten),
+  `input.pressed(name)` (in diesem Bild gedrückt); Namen `up down left right a b` (Steuerkreuz mit `controls: true`).
+  Rechnertasten sind nur ein Bild lang gedrückt: 8/4/6/2 = Richtungen, ENTER = `a`, ⌫ = `b`, außerdem `"7"`, `"SIN"` usw.
+  Für dauerhafte Bewegung `down(...)` mit `dt` verwenden, für Rechnertasten zusätzlich `pressed(...)` mit festen Schritten.
+- Zustand in Variablen der umgebenden Funktion halten. Pro Bild höchstens 100 000 Schleifendurchläufe; Fehler beenden
+  das Spiel. Nur bei direktem Aufruf (nicht aus RPL-Programmen).
 
 ## Befehle des Rechners über `rpl.run`
 
@@ -156,6 +180,12 @@ function _runden(x, stellen) {
 }
 ```
 
+## Apple Intelligence in der App
+
+Der Editor der App hat selbst eine KI-Hilfe (Apple Intelligence auf dem Gerät, ✨-Menü: Funktion erstellen, Fehler
+beheben, erklären, Hilfe-Kommentar). Sie bekommt eine Kurzfassung dieser Regeln (`ScriptAssistantPrompt.instructions`)
+und nur eine Funktion als Kontext. Für längere Skripte oder mehrere Funktionen auf einmal gilt diese Anleitung.
+
 ## Checkliste vor der Ausgabe
 
 - [ ] Jede Befehlsfunktion hat einen gültigen, nicht reservierten Namen (kein HP-48-Befehl wie `sum`, `max`).
@@ -165,4 +195,5 @@ function _runden(x, stellen) {
 - [ ] Ausgaben mit `print`, nicht `console.log`. Kein `fetch`, `setTimeout`, `import`.
 - [ ] Dialoge nur in `async function` mit `await`.
 - [ ] Gerade Anführungszeichen `"` `'` (typografische werden zwar umgewandelt, aber nur im Code).
-- [ ] Kurzer Kommentar mit Beispiel über jeder Funktion.
+- [ ] Über jeder Befehlsfunktion ein Doc-Kommentar `/** … */` mit Beschreibung, `@stack`, `@example` und bei
+      langen Namen `@label`.

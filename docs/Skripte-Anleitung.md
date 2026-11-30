@@ -5,6 +5,10 @@ schon kannst du sie wie jeden anderen Befehl verwenden: im PRG-Menü, in der Bef
 als Favorit. Diese Anleitung setzt **keine Programmierkenntnisse** voraus.
 (English version: [Scripting-Guide.md](Scripting-Guide.md))
 
+> **RPL Plus:** Skripte ausführen und bearbeiten, Spiele und Apple Intelligence im Editor gehören zum einmaligen
+> In-App-Kauf „RPL Plus“ (Einstellungen → RPL Plus, mit Familienfreigabe). Ohne Plus kannst du alle Skripte,
+> auch die Beispiele, ansehen, aber nicht ausführen oder ändern.
+
 **Inhalt**
 
 1. [Schnellstart](#1-schnellstart)
@@ -23,8 +27,10 @@ als Favorit. Diese Anleitung setzt **keine Programmierkenntnisse** voraus.
 
 1. Öffne die Skripte: **⇧** drücken, dann die Taste **VAR/PRG** → **Skripte bearbeiten…** (oder im „…“-Menü
    der Favoritenleiste unter PRG).
-2. Tippe auf **+** → **Neues Skript**. Es öffnet sich der Editor.
-3. Schreibe:
+2. Tippe auf **+** → **Neues Skript** und gib einen Namen ein (leer bleibt es „Unbenannt“); das Skript öffnet sich
+   gleich im Editor. Es beginnt mit einer Vorlage: einer kleinen Funktion
+   `neueFunktion` (verdoppelt x) mit Hilfe-Kommentar und Erklärungen. Du kannst sie anpassen oder ersetzen.
+3. Schreibe zum Beispiel:
    ```js
    // Kreisfläche: 5 kreis → 78.54
    function kreis(r) {
@@ -52,7 +58,11 @@ als Favorit. Diese Anleitung setzt **keine Programmierkenntnisse** voraus.
   verwenden. Gibt es denselben Funktionsnamen in zwei Skripten, gilt der spätere (die Liste zeigt einen Hinweis).
 
 **Der Editor** färbt den Code ein (Schlüsselwörter, Texte, Zahlen, Kommentare, Rechnerbefehle), rückt neue Zeilen
-automatisch ein und hat über der Tastatur eine Leiste mit `{ } ( ) [ ] ; = =>` und weiteren Zeichen. Bei einem
+automatisch ein und hat über der Tastatur eine Leiste mit `{ } ( ) [ ] ; = =>` und weiteren Zeichen. Beim Tippen zeigt
+die Leiste davor Vorschläge: nach `rpl.`, `Math.`, `g.` und `input.` deren Mitglieder, ab zwei Buchstaben Namen aus
+deinen Skripten, globale Funktionen und Schlüsselwörter, in `rpl.run("…")` Rechnerbefehle und nach `@` im
+Doc-Kommentar `label`, `stack`, `example`. Ein Tipp ergänzt das Wort (Funktionen mit `()`, Cursor dazwischen); mit
+einer Tastatur übernimmt **Tab** den ersten Vorschlag. Bei einem
 Fehler wird die betroffene Zeile rot hinterlegt; ein Tipp auf die Fehlermeldung springt dorthin. Die Lupe oben
 öffnet die Suche.
 
@@ -290,11 +300,45 @@ Listen, Vektoren, Matrizen, Einheiten und Ausdrücke als **Ergebnis** erzeugst d
 
 ### 4.5 Wo du Skript-Befehle verwenden kannst
 
-- **PRG-Menü → Skripte** (nach Skriptdatei gruppiert) – nur hier funktionieren auch Dialoge.
+- **Skripte-Menü (JS)**: alle Funktionen nach Skriptdatei gruppiert, dazu „Skripte bearbeiten…“. Über
+  **… → Skripte** erreichbar oder als eigene Favoritentaste (im Menü „Zu Favoriten hinzufügen“).
+- **PRG-Menü → Skripte** (dieselbe Liste) – Dialoge funktionieren aus diesen Menüs und aus der Befehlszeile.
+- **Einzelne Funktion als Favoritentaste:** im Skripte-Menü unter **Favoriten-Funktionen** den Stern setzen
+  (oder in **Favoriten bearbeiten → Skriptfunktionen**).
 - **Befehlszeile:** einfach den Namen schreiben, z.B. `5 kreis`.
 - **RPL-Programme:** `« 5 kreis 2 * »`.
 - **Favoritenleiste** und **Programmeingabe** mit dem Tastenfeld (⇧−).
 - Jeder Aufruf ist **ein UNDO-Schritt**.
+
+### 4.6 Hilfe und Kurzname
+
+Ein Kommentar `/** … */` **direkt über** einer Funktion ist ihre Hilfe – wie bei den eingebauten Tasten:
+
+```js
+/**
+ * Fläche eines Kreises aus dem Radius.
+ * @label KREIS
+ * @stack r → A
+ * @example 5 kreis → 78.54
+ */
+function kreis(r) {
+  return Math.PI * r * r
+}
+```
+
+| Angabe | Wirkung |
+|---|---|
+| freier Text | Beschreibung in der Hilfe-Karte; der erste Absatz erscheint als Untertitel im Skripte-Menü und in der Befehlssuche (Leerzeile = neuer Absatz) |
+| `@label` | Kurzname auf der Favoritentaste (höchstens 8 Zeichen); ohne Angabe steht dort der Funktionsname |
+| `@stack` | Stack-Diagramm; ohne Angabe entsteht es aus den Parametern (`r → Ergebnis`) |
+| `@example` | Beispielzeile |
+
+Andere Angaben wie `@param` oder `@returns` stören nicht, sie werden ignoriert. Die Hilfe-Karte erscheint beim
+**langen Drücken** auf die Favoritentaste der Funktion und über ⓘ in der **Befehlssuche** (dort stehen die
+Skriptfunktionen in einem eigenen Abschnitt, durchsuchbar nach Name, Kurzname und Beschreibung).
+
+Der Kurzname ist **nur die Beschriftung** – aufgerufen wird die Funktion weiterhin mit ihrem Namen (`5 kreis`).
+So kann ein Kurzname nie mit einem Rechnerbefehl kollidieren.
 
 ---
 
@@ -397,6 +441,82 @@ Zeigt eine Auswahl und gibt den gewählten Text zurück.
 const art = await choose("Form?", ["Kreis", "Quadrat"])
 ```
 
+#### `await form(titel, felder)` (auch `rpl.form`)
+Fragt mehrere Werte auf einmal in einem Formular ab. Jedes Feld ist ein Text (die Beschriftung) oder ein Objekt
+`{ label, value, help }` mit Vorgabe und Hilfetext. Das Ergebnis ist ein Array mit einem Wert je Feld, gelesen wie
+bei `input`; leere Felder sind `null`.
+```js
+const [betrag, zins, jahre] = await form("Kredit", [
+  "Betrag",
+  { label: "Zins %", value: 3, help: "pro Jahr" },
+  { label: "Jahre", value: 10 }
+])
+```
+
+#### Live-Formulare: Ergebnisse direkt im Formular
+Gibst du `form` als drittes Argument ein Objekt mit `update` und/oder `solve` mit, rechnet das Formular schon
+während der Eingabe:
+
+- `update(werte, geändert)` läuft beim Öffnen und nach jeder Änderung eines Felds. `werte` sind die Werte aller
+  Felder (gelesen wie bei `input`, leere Felder `null`), `geändert` ist der Index des geänderten Felds (beim Öffnen
+  `null`). Gib die neuen Werte zurück: als Array nach Index oder als Objekt nach Beschriftung, z.B.
+  `{ Summe: a + b }`; `undefined` lässt ein Feld unverändert, `null` leert es. Das Feld, in dem du gerade tippst,
+  wird nie überschrieben.
+- `solve(werte, index)` gehört zur **=**-Taste neben Feldern mit `solve: true` und gibt den neuen Wert des Felds
+  `index` zurück; danach läuft `update`.
+- Felder mit `output: true` zeigen nur an, was `update` berechnet; man kann sie nicht bearbeiten.
+- Berechnete Zahlen erscheinen im Anzeigeformat des Rechners (z.B. 2 FIX). Solange ein Feld den berechneten Wert
+  zeigt, bekommen `update`, `solve` und das Ergebnis von `form` ihn in voller Genauigkeit.
+- Die beiden Funktionen dürfen nicht `async` sein. Ein Fehler darin beendet das Skript nicht, sondern erscheint
+  rot unter dem Formular. `rpl.run` und Co. funktionieren, Änderungen an Stack und Variablen werden danach aber
+  wieder verworfen.
+
+Beispiel: ein Kreditrechner wie der Finanzrechner des Rechners. Die **=**-Taste neben einem Feld berechnet es aus
+den anderen; die Zinsen gesamt stehen immer darunter.
+```js
+function tvmRest(n, i, pv, pmt, fv) {
+  if (i === 0) return pv + pmt * n + fv
+  const q = Math.pow(1 + i, n)
+  return pv * q + pmt * (q - 1) / i + fv
+}
+
+async function kreditrechner() {
+  const werte = await form("Kredit", [
+    { label: "N", value: 360, solve: true, help: "Anzahl der Monatsraten" },
+    { label: "I%YR", value: 6, solve: true, help: "Zins pro Jahr in %" },
+    { label: "PV", value: 100000, solve: true, help: "Kreditbetrag" },
+    { label: "PMT", solve: true, help: "Monatsrate (negativ = du zahlst)" },
+    { label: "FV", value: 0, solve: true, help: "Restschuld am Ende" },
+    { label: "Zinsen", output: true }
+  ], {
+    update([n, zins, pv, pmt, fv]) {
+      if ([n, zins, pv, pmt, fv].includes(null)) return { Zinsen: null }
+      return { Zinsen: -(n * pmt + pv + fv) }
+    },
+    solve([n, zins, pv, pmt, fv], index) {
+      const i = zins / 100 / 12
+      const q = Math.pow(1 + i, n)
+      switch (index) {
+        case 0: return Math.log((pmt - fv * i) / (pmt + pv * i)) / Math.log(1 + i)
+        case 2: return -(fv + pmt * (q - 1) / i) / q
+        case 3: return -(pv * q + fv) * i / (q - 1)
+        case 4: return -(pv * q + pmt * (q - 1) / i)
+      }
+      // I%YR: Bisektion zwischen 0 und 100 % pro Jahr
+      let unten = 1e-9, oben = 100
+      const f = r => tvmRest(n, r / 1200, pv, pmt, fv)
+      if (f(unten) * f(oben) > 0) throw new Error("kein Zinssatz gefunden")
+      for (let schritt = 0; schritt < 100; schritt++) {
+        const mitte = (unten + oben) / 2
+        if (f(unten) * f(mitte) <= 0) oben = mitte; else unten = mitte
+      }
+      return (unten + oben) / 2
+    }
+  })
+  return werte[3]
+}
+```
+
 #### `await alert(meldung)` (auch `rpl.alert`)
 Zeigt eine Meldung mit OK und wartet darauf.
 ```js
@@ -404,9 +524,69 @@ await alert("Fertig!")
 ```
 
 **Wichtig zu Dialogen:** Sie funktionieren nur in einer `async function` mit `await` und nur, wenn du die Funktion
-**direkt** aufrufst (PRG-Menü oder Befehlszeile). Aus einem RPL-Programm heraus meldet der Rechner
+**direkt** aufrufst (Skripte- oder PRG-Menü, Favoritentaste oder Befehlszeile). Aus einem RPL-Programm heraus meldet der Rechner
 „Script Needs Input; Run It Directly“. Tippst du auf **Abbrechen**, endet die Funktion ohne Änderung am Stack.
 Während ein Dialog offen ist, ist das Tastenfeld gesperrt.
+
+### Spiele
+
+#### `await game(optionen)` (auch `rpl.game`)
+Startet ein einfaches Echtzeit-Spiel. Die Spielfläche ersetzt Stack und Favoritenleiste, das Tastenfeld bleibt
+darunter bedienbar. Etwa 60-mal pro Sekunde ruft die App `update(dt, input)` (Spiellogik, `dt` = Sekunden seit
+dem letzten Bild, höchstens 0,1) und danach `draw(g)` (zeichnen) auf. `end(wert)` beendet das Spiel; `game`
+liefert dann `wert`, und mit `return` kommt er auf den Stack. Mit ✕ bricht man ab, der Stack bleibt unverändert.
+
+| Option | Bedeutung |
+|---|---|
+| `width`, `height` | Größe der Spielfläche in eigenen Einheiten (Standard 100 × 100); sie wird seitenrichtig in den verfügbaren Platz skaliert, Ursprung oben links |
+| `background` | Hintergrundfarbe (Standard `"black"`) |
+| `controls` | `true` blendet Steuerkreuz und die Tasten A/B ein |
+| `fullScreen` | `true`: die Spielfläche nutzt den ganzen Bildschirm und verdeckt das Tastenfeld (Steuerung dann über Tippen, Ziehen, Steuerkreuz und A/B); ohne die Option bleibt das Tastenfeld darunter bedienbar |
+| `update(dt, input)` | Spiellogik je Bild |
+| `draw(g)` | Zeichnen je Bild |
+
+**Zeichnen** mit `g`: `g.clear(farbe)` (alles löschen, optional neue Hintergrundfarbe), `g.rect(x, y, b, h, farbe)`,
+`g.circle(x, y, r, farbe)`, `g.line(x1, y1, x2, y2, farbe, breite)` und `g.text(text, x, y, { size, color, align })`
+(`align`: `"left"`, `"center"`, `"right"`; Emoji wie `"🍎"` gehen auch). Farben sind CSS-Namen (`"red"`, `"orange"`,
+`"skyblue"` …) oder `"#rgb"`, `"#rrggbb"`, `"#rrggbbaa"`; ohne Angabe weiß.
+
+**Eingaben** mit `input`:
+- `input.tap`: `{ x, y }`, wenn in diesem Bild getippt wurde, sonst `null`.
+- `input.touch`: `{ x, y }`, solange ein Finger auf der Fläche liegt (Ziehen).
+- `input.down(name)`: Taste gehalten; `input.pressed(name)`: in diesem Bild gedrückt. Namen: `"up"`, `"down"`,
+  `"left"`, `"right"`, `"a"`, `"b"`.
+- Rechnertasten gelten ein Bild lang als gedrückt (sie kennen kein Halten): 8/4/6/2 als Richtungen, ENTER als
+  `"a"`, ⌫ als `"b"`, außerdem unter ihrem Namen (`"7"`, `"SIN"`, `"ENTER"`, `"BACKSPACE"`).
+
+```js
+async function fangen() {
+  let x = 50, y = 0, punkte = 0, verpasst = 0
+  return await game({
+    width: 100, height: 150, background: "#103020", controls: true,
+    update(dt, input) {
+      if (input.touch) x = input.touch.x
+      if (input.down("left")) x -= 60 * dt
+      if (input.down("right")) x += 60 * dt
+      y += 40 * dt
+      if (y >= 140) {
+        if (Math.abs(50 - x) < 14) punkte += 1; else verpasst += 1
+        if (verpasst >= 3) end(punkte)
+        y = 0
+      }
+    },
+    draw(g) {
+      g.clear()
+      g.text("🍎", 50, y - 8, { size: 12, align: "center" })
+      g.rect(x - 12, 140, 24, 6, "orange")
+      g.text(`${punkte}`, 4, 4, { size: 10 })
+    }
+  })
+}
+```
+
+Wie Dialoge geht `game` nur bei einem direkten Aufruf. Ein Fehler in `update` oder `draw` beendet das Spiel mit
+Meldung; jedes Bild darf höchstens 100 000 Schleifendurchläufe brauchen. Im Hintergrund pausiert das Spiel.
+Ein vollständiges Spiel steht im Beispielskript (`fangen`).
 
 ---
 
@@ -591,3 +771,22 @@ Du kannst eine KI (z.B. ChatGPT oder Claude) Befehle für dich schreiben lassen.
 
 Kopiere den Code in ein neues Skript und probiere ihn aus. Wenn etwas nicht klappt, gib der KI die Fehlermeldung
 aus dem Editor zurück.
+
+### Apple Intelligence im Editor
+
+Auf Geräten mit Apple Intelligence hat der Editor oben ein ✨-Menü **Apple Intelligence**. Das Modell läuft auf dem
+Gerät, offline und ohne dass dein Code das Gerät verlässt:
+
+- **Funktion erstellen …**: Beschreibe, was die Funktion tun soll. Das Feld ist mit einer Vorlage gefüllt
+  (**Berechne:**, **Eingaben (vom Stack):**, **Ergebnis:**), z.B. „Body-Mass-Index“ / „Gewicht in kg, Größe in m“ / „BMI“. Der
+  Vorschlag samt Hilfe-Kommentar wird geprüft (lädt er fehlerfrei? verdeckt der Name einen Rechnerbefehl oder eine
+  vorhandene Funktion?) und bei einem Fehler einmal automatisch verbessert. **Einfügen** setzt ihn nach der
+  Funktion am Cursor ein.
+- **Fehler beheben**: Bei einem Ladefehler (auch über **Beheben** neben der Fehlermeldung) schlägt das Modell eine
+  Korrektur der betroffenen Funktion vor; **Ersetzen** übernimmt sie.
+- **Funktion erklären** bzw. **Auswahl erklären**: beschreibt die Funktion am Cursor oder den markierten Code.
+- **Hilfe-Kommentar ergänzen**: schreibt `/** … @label @stack @example */` über die Funktion am Cursor.
+
+Nichts wird ohne dein Tippen geändert, und jeder Vorschlag lässt sich danach wie selbst geschriebener Code
+bearbeiten. Das Modell auf dem Gerät kennt nur eine Funktion auf einmal und kann sich irren – prüfe den Code,
+bevor du ihn ausführst. Für umfangreiche Skripte hilft weiterhin eine externe KI mit der KI-Anleitung.

@@ -1,6 +1,6 @@
 # RPL Calculator – Scripts, Docs & Community
 
-**RPL Calculator** is an iOS app modelled on the HP 48G: RPN with an unlimited stack and programming in RPL –
+**RPL Calculator** is an app for iPhone, iPad and Mac modelled on the HP 48G: RPN with an unlimited stack and programming in RPL –
 and, beyond the original, your own commands written in **JavaScript**.
 
 This repository does not contain the app's source code. It is the home for:
@@ -70,10 +70,33 @@ function stats(list) {
 | matrix | array of row arrays |
 
 Highlights: `rpl.push`, `rpl.pop`, `rpl.run` (any command line), `rpl.store`/`rpl.recall`, trig in the current
-angle mode (`rpl.sin` …), dialogs with `await input(…)`, `choose(…)`, `alert(…)`, output with `print`.
+angle mode (`rpl.sin` …), dialogs with `await input(…)`, `choose(…)`, `alert(…)` and `form(…)`, output with `print`.
+
+**Live forms** calculate while you type: give `form` an `update` callback for results shown right in the form and a
+`solve` callback for **=** buttons that compute one field from the others – enough to build your own finance
+solver (see [loanCalculator.js](examples/loanCalculator.js)):
+
+```js
+const [w, h] = await form("Rectangle", [
+  { label: "Width", value: 2 },
+  { label: "Height", value: 3 },
+  { label: "Area", output: true }
+], {
+  update([w, h]) { return { Area: w * h } }
+})
+```
+
+Also possible: real-time **games** with `await game({ update, draw })` (drawing, taps, D-pad and calculator keys),
+and help for your commands as a doc comment (`/** … @label @stack @example */`) – shown in menus, the command
+search and on favorite keys.
 
 Scripts are plain `.js` files, organised in folders, individually enabled, optionally synced via **iCloud Drive**,
-and edited in the built-in editor with syntax highlighting.
+and edited in the built-in editor with syntax highlighting, completions and an optional on-device
+**Apple Intelligence** assistant (generate, fix, explain and document functions; nothing is inserted without
+your tap).
+
+> **RPL Plus:** running and editing scripts, games and the Apple Intelligence assistant are part of the one-time
+> in-app purchase “RPL Plus” (with Family Sharing). Without it you can still view all scripts.
 
 ---
 
@@ -101,6 +124,8 @@ Ready-to-use scripts are in [`examples/`](examples/):
 | [multiples3.js](examples/multiples3.js) | returning a vector via `rpl.run` | `2 multiples3` → `[2 4 6]` |
 | [sqrtNum.js](examples/sqrtNum.js) | calling the built-in solver | `2 sqrtNum` → `1.414…` |
 | [compound.js](examples/compound.js) | input dialogs, helper functions | asks for capital and years |
+| [pipe.js](examples/pipe.js) | lookup tables, dialogs, functions with and without dialog | `'A' 25 pipeID` → `29 26` (DIN 11866 tube OD and ID) |
+| [loanCalculator.js](examples/loanCalculator.js) | live form with `update` and `solve` (= buttons) | N 360, I%YR 6, PV 100000, = at PMT → `-599.55` |
 
 To use one, open the script library in the app, create a new
 script and paste the code – or open the `.js` file with the app from the Files app.
