@@ -1,12 +1,14 @@
 # Datenschutzerklärung – RPL Calculator
 
-*Stand: November 2026* · [English version](PRIVACY.md)
+*Stand: Dezember 2026* · [English version](PRIVACY.md)
 
 ## Kurz gesagt
 
-RPL Calculator erhebt **keine** personenbezogenen Daten. Die App hat keinen Netzwerkzugriff, verwendet weder
-Analyse- noch Tracking-Dienste, zeigt keine Werbung und benötigt kein Benutzerkonto. Alles, was Sie in der App
-eingeben, bleibt auf Ihrem Gerät bzw. in Ihrem eigenen iCloud-Konto.
+RPL Calculator erhebt **keine** personenbezogenen Daten. Die App verwendet weder Analyse- noch Tracking-Dienste,
+zeigt keine Werbung und benötigt kein Benutzerkonto. Alles, was Sie in der App eingeben, bleibt auf Ihrem Gerät
+bzw. in Ihrem eigenen iCloud-Konto. Eine Internetverbindung baut die App nur auf, wenn Sie einen eigenen
+API-Schlüssel für Claude oder ChatGPT eintragen und im Skript-Editor eine Anfrage starten (siehe
+„KI-Assistenten“). Wir erhalten davon keine Daten.
 
 ## Verantwortlicher
 
@@ -22,9 +24,13 @@ Die App speichert ausschließlich **lokal auf Ihrem Gerät**:
 - Stack-Inhalte, Variablen, Verzeichnisse, Statistikdaten und Grafikeinstellungen
 - den Verlauf der Befehlszeile
 - Ihre JavaScript-Skripte als `.js`-Dateien
+- API-Schlüssel für Claude oder ChatGPT, falls Sie diese eintragen – nur im Schlüsselbund des Geräts, ohne
+  Synchronisierung, und sie werden nie wieder angezeigt
 
 Diese Daten werden nicht an uns übertragen. Wir haben keinen Zugriff darauf. Sie werden gelöscht, wenn Sie die
 App löschen. Das Speichern des Stacks lässt sich in den Einstellungen abschalten.
+
+Die Apple-Watch-App speichert Stack und Einstellungen nur auf der Uhr; es findet kein Abgleich mit dem iPhone statt.
 
 ## iCloud Drive (optional)
 
@@ -32,6 +38,29 @@ Wenn Sie in der App iCloud Drive als Speicherort für Skripte wählen, werden Ih
 iCloud-Konto zwischen Ihren Geräten synchronisiert. Diese Verarbeitung erfolgt durch Apple nach der
 [Datenschutzrichtlinie von Apple](https://www.apple.com/legal/privacy/de-ww/). Wir haben keinen Zugriff auf Ihr
 iCloud-Konto oder Ihre Dateien.
+
+## KI-Assistenten im Skript-Editor (optional)
+
+**Apple Intelligence** läuft vollständig auf Ihrem Gerät. Dabei wird nichts übertragen.
+
+**Claude (Anthropic) und ChatGPT (OpenAI)** können Sie mit einem eigenen API-Schlüssel nutzen, den Sie beim
+jeweiligen Anbieter erhalten und unter Einstellungen → KI-Assistenten eintragen. Erst wenn Sie im Skript-Editor eine
+Anfrage starten (Funktion erzeugen, korrigieren, erklären oder dokumentieren), sendet die App **direkt** von Ihrem
+Gerät an den gewählten Anbieter:
+
+- Ihren Anfragetext und den Code der betroffenen Funktion bzw. des Skripts
+- die Skript-Anleitung der App und eine Liste von Rechnerbefehlen (feste Texte, keine personenbezogenen Daten)
+- Ihren API-Schlüssel, mit dem der Anbieter Sie zuordnet
+
+Beim Eintragen eines Schlüssels fragt die App außerdem beim Anbieter ab, welche Modelle der Schlüssel nutzen darf.
+Die Daten laufen nicht über uns; wir haben keinen Zugriff darauf, auf Ihren Schlüssel oder auf die Antworten. Für
+die Verarbeitung beim Anbieter gelten Ihr Vertrag mit ihm und seine Datenschutzbestimmungen:
+[Anthropic](https://www.anthropic.com/legal/privacy) ·
+[OpenAI](https://openai.com/policies/privacy-policy/). Erzeugter Code wird erst nach Ihrem Antippen in Ihr Skript
+übernommen. Einen Schlüssel können Sie in den Einstellungen jederzeit löschen.
+
+Ohne Schlüssel kann die App stattdessen einen Prompt vorbereiten, den Sie selbst teilen oder kopieren (z. B. in die
+Claude- oder ChatGPT-App); die App selbst sendet dabei nichts.
 
 ## Zwischenablage, Import und Teilen
 
