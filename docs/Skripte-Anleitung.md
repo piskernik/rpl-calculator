@@ -453,6 +453,10 @@ const [betrag, zins, jahre] = await form("Kredit", [
 ])
 ```
 
+**Tipp:** Eine Funktion mit Formular sollte keine Werte vom Stack nehmen – also keine Parameter haben oder nur
+solche mit Standardwert (`async function gas(p = null)`), denn die werden nicht vom Stack geholt. Sonst bricht sie bei
+leerem Stack mit „Too Few Arguments“ ab, bevor das Formular erscheint. Die Felder stattdessen mit `value` vorbelegen.
+
 #### Live-Formulare: Ergebnisse direkt im Formular
 Gibst du `form` als drittes Argument ein Objekt mit `update` und/oder `solve` mit, rechnet das Formular schon
 während der Eingabe:
@@ -620,8 +624,7 @@ function geschwindigkeit(kmh) {
 
 // Gleichung lösen mit ROOT: 2 wurzelNum → 1.41421…
 function wurzelNum(a) {
-  rpl.store("A", a)
-  return rpl.run("'X^2-A' 'X' 1 ROOT")
+  return rpl.run("→ a « 1 'X^2-a' ROOT »", a)
 }
 
 // Integral: 0 1 flaeche → 0.3333 (∫ x² von 0 bis 1)
@@ -631,6 +634,10 @@ function flaeche(a, b) {
 ```
 
 Hinweise:
+- Die Befehle des Rechners (ROOT, SOLVE, ∫, Σ, ∂, PROOT, Statistik, Finanzen) sind eigenen Näherungen mit Schleifen
+  vorzuziehen – sie sind getestet und kommen mit schwierigen Fällen zurecht. Ein Wert, der in einem Ausdruck
+  vorkommt, kommt als lokale Variable hinein: `rpl.run("→ a « 1 'X^2-a' ROOT »", a)` legt `a` auf den Stack,
+  `→ a « … »` übernimmt ihn, und es bleibt keine globale Variable zurück.
 - In `rpl.run` gelten die Schreibweisen der Befehlszeile: `√` oder `SQRT`, `→LIST` oder `->LIST`, `Σ` oder `SIGMA`.
 - Texte in `rpl.run` mit Backticks (`` ` ``) bauen, wenn Werte eingesetzt werden: `` `${x} ${y} +` ``.
 - Ein Fehler eines Befehls (z.B. Division durch 0) wird als JavaScript-Fehler gemeldet und lässt sich mit

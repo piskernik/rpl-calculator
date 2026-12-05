@@ -449,6 +449,10 @@ const [amount, rate, years] = await form("Loan", [
 ])
 ```
 
+**Tip:** a function with a form should take no values from the stack – no parameters, or only parameters with a
+default value (`async function gas(p = null)`), because those aren't taken from the stack. Otherwise it stops with
+“Too Few Arguments” on an empty stack before the form appears. Prefill the fields with `value` instead.
+
 #### Live forms: results right in the form
 If you pass `form` an object with `update` and/or `solve` as third argument, the form calculates while you type:
 
@@ -613,8 +617,7 @@ function speed(kmh) {
 
 // Solve an equation with ROOT: 2 sqrtNum → 1.41421…
 function sqrtNum(a) {
-  rpl.store("A", a)
-  return rpl.run("'X^2-A' 'X' 1 ROOT")
+  return rpl.run("→ a « 1 'X^2-a' ROOT »", a)
 }
 
 // Integral: 0 1 area → 0.3333 (∫ x² from 0 to 1)
@@ -624,6 +627,10 @@ function area(a, b) {
 ```
 
 Notes:
+- Prefer the calculator's commands (ROOT, SOLVE, ∫, Σ, ∂, PROOT, statistics, finance) to your own approximation
+  with loops – they are tested and handle difficult cases. A value that appears inside an expression goes in as a
+  local variable: `rpl.run("→ a « 1 'X^2-a' ROOT »", a)` puts `a` on the stack, `→ a « … »` takes it, and no
+  global variable is left behind.
 - `rpl.run` uses the command line spellings: `√` or `SQRT`, `→LIST` or `->LIST`, `Σ` or `SIGMA`.
 - Build texts for `rpl.run` with backticks (`` ` ``) when you insert values: `` `${x} ${y} +` ``.
 - An error of a command (e.g. division by 0) is reported as a JavaScript error and can be caught with

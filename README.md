@@ -1,6 +1,6 @@
 # RPL Calculator – Scripts, Docs & Community
 
-**RPL Calculator** is an app for iPhone, iPad and Mac modelled on the HP 48G: RPN with an unlimited stack and programming in RPL –
+**RPL Calculator** is an app for iPhone, iPad, Mac and Apple Watch modelled on the HP 48G: RPN with an unlimited stack and programming in RPL –
 and, beyond the original, your own commands written in **JavaScript**.
 
 This repository does not contain the app's source code. It is the home for:
@@ -18,11 +18,17 @@ This repository does not contain the app's source code. It is the home for:
 - RPN with an unlimited stack, UNDO/REDO, LAST ARG
 - real, complex (also polar) and binary numbers, lists, vectors and matrices (real and complex), ~110 units,
   algebraic expressions, tagged objects, variables and directories
+- easy algebraic entry: `2+3*4` or `SIN(30)*2` right on the command line, ⇧ENTER (→NUM) inside `'…'`,
+  `ANS(n)` for stack levels
 - RPL programs with IF/CASE/IFERR, START/FOR/DO/WHILE, local variables, single-step debugging, custom menus
 - ROOT, SOLVE, Σ, ∫, ∂, polynomials, multiple-equation solver, equation and constants library
-- TVM finance solver, differential equations (RKF, RRK), statistics and regression
+- finance: TVM solver and amortization, cash flows (NPV, NFV, IRR), bonds, break-even, depreciation, margin and
+  interest conversion – as commands and as forms
+- differential equations (RKF, RRK), statistics, regression and distributions
 - plotting: FUNCTION, POLAR, PARAMETRIC, CONIC, TRUTH, SLOPEFIELD, DIFFEQ, BAR, HISTOGRAM, SCATTER
 - about 96–97 % of the HP 48G commands that make sense on a phone
+- iPad and Mac: a side panel with graph, variables, commands and scripts; zoom 90–130 % (⌘+ ⌘− ⌘0)
+- **Apple Watch:** a standalone RPN calculator (free with the app) with its own stack, including a retro LED layout
 
 Deliberately left out: symbolic algebra, GROB graphics, EquationWriter/MatrixWriter, alarms, I/O ports.
 
@@ -46,9 +52,9 @@ access to the calculator:
 
 ```js
 // Use the built-in solver: 2 sqrtNum → 1.414…
+// → a « … » takes the value as a local variable, no global variable is left behind
 function sqrtNum(a) {
-  rpl.store("A", a)
-  return rpl.run("'X^2-A' 'X' 1 ROOT")
+  return rpl.run("→ a « 1 'X^2-a' ROOT »", a)
 }
 
 // Return several values (a flat array): { 1 2 3 4 } stats → 2.5 1.29…
@@ -71,6 +77,8 @@ function stats(list) {
 
 Highlights: `rpl.push`, `rpl.pop`, `rpl.run` (any command line), `rpl.store`/`rpl.recall`, trig in the current
 angle mode (`rpl.sin` …), dialogs with `await input(…)`, `choose(…)`, `alert(…)` and `form(…)`, output with `print`.
+Prefer the calculator's own numerics (ROOT, SOLVE, ∫, Σ, ∂, PROOT, statistics, finance) to loops of your own – they
+are tested and handle the difficult cases.
 
 **Live forms** calculate while you type: give `form` an `update` callback for results shown right in the form and a
 `solve` callback for **=** buttons that compute one field from the others – enough to build your own finance
@@ -91,12 +99,18 @@ and help for your commands as a doc comment (`/** … @label @stack @example */`
 search and on favorite keys.
 
 Scripts are plain `.js` files, organised in folders, individually enabled, optionally synced via **iCloud Drive**,
-and edited in the built-in editor with syntax highlighting, completions and an optional on-device
-**Apple Intelligence** assistant (generate, fix, explain and document functions; nothing is inserted without
-your tap).
+and edited in the built-in editor with syntax highlighting and completions. **AI assistants** generate, fix,
+explain and document functions; nothing is inserted without your tap:
 
-> **RPL Plus:** running and editing scripts, games and the Apple Intelligence assistant are part of the one-time
-> in-app purchase “RPL Plus” (with Family Sharing). Without it you can still view all scripts.
+- **Apple Intelligence** – on device, nothing leaves it
+- **Claude** or **ChatGPT** – with your own API key (Settings → AI Assistants, stored in the keychain); requests go
+  directly from your device to the provider
+- **without a key:** “Prompt for Claude or ChatGPT App…” builds a complete prompt (guide, command list, your task)
+  to copy into the chat app; paste the answer back to insert the code
+
+> **RPL Plus:** running and editing scripts, games and the AI assistants (Apple Intelligence, Claude, ChatGPT) are
+> part of the one-time in-app purchase “RPL Plus” (with Family Sharing). Without it you can still view all scripts.
+> The calculator itself and the Apple Watch app are free.
 
 ---
 
@@ -107,8 +121,9 @@ your tap).
 | User guide (with an introduction to JavaScript) | [Scripting-Guide.md](docs/Scripting-Guide.md) | [Skripte-Anleitung.md](docs/Skripte-Anleitung.md) |
 | Guide for AI assistants | [Scripting-Guide-AI.md](docs/Scripting-Guide-AI.md) | [Skripte-KI-Anleitung.md](docs/Skripte-KI-Anleitung.md) |
 
-**Writing scripts with AI:** paste the AI guide into ChatGPT, Claude or Copilot, describe the function you need,
-and you get code that you can paste straight into the app.
+**Writing scripts with AI:** in the app, use the ✨ menu of the script editor (see above). Outside the app, paste
+the AI guide into ChatGPT, Claude or Copilot, describe the function you need, and you get code that you can paste
+straight into the app.
 
 ---
 

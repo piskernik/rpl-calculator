@@ -94,16 +94,30 @@ Werte, die `rpl.run` ohne Argumente erzeugt, **bleiben auf dem Stack**; die Funk
 | `await input(frage, vorgabe)` / `rpl.input` | Eingabedialog; die Antwort wird wie die Befehlszeile gelesen: `3` → Zahl, `(1, 2)` → `{re, im}`, `'A'` → `"A"`, sonst der Text |
 | `await choose(frage, ["a", "b"])` / `rpl.choose` | Auswahl; liefert den gewählten Text |
 | `await alert(meldung)` / `rpl.alert` | Meldung mit OK |
-| `await form(titel, felder)` / `rpl.form` | Formular mit mehreren Feldern; Feld = Text (Beschriftung) oder `{ label, value, help }`; liefert ein Array mit einem Wert je Feld (gelesen wie `input`, leere Felder `null`), z.B. `const [a, b] = await form("Titel", ["a", { label: "b", value: 2 }])`. **Live-Formular:** Felder auch mit `output: true` (nur Anzeige) bzw. `solve: true` (=-Taste); drittes Argument `{ update(werte, geändert), solve(werte, index) }` (synchron, nicht `async`): `update` läuft beim Öffnen (`geändert` = `null`) und nach jeder Änderung und gibt neue Werte zurück (Array nach Index oder Objekt nach Beschriftung, `undefined` = unverändert, `null` = leer; das Feld, in dem getippt wird, bleibt), `solve` gibt den Wert des Felds `index` zurück (danach `update`); Fehler darin erscheinen im Formular und beenden das Skript nicht; Stack-/Variablenänderungen in den Rückrufen werden verworfen; berechnete Zahlen werden im Anzeigeformat gezeigt, aber exakt weitergegeben |
+| `await form(titel, felder)` / `rpl.form` | Formular mit mehreren Feldern; Feld = Text (Beschriftung) oder `{ label, value, help }`; liefert ein Array mit einem Wert je Feld (gelesen wie `input`, leere Felder `null`), z.B. `const [a, b] = await form("Titel", ["a", { label: "b", value: 2 }])`; Live-Formulare siehe unten |
 
 - Fehler aus `rpl.*` werden als JavaScript-Ausnahme geworfen und lassen sich mit `try { … } catch (e) { … }`
   abfangen (`e.message` enthält die Meldung des Rechners).
 - `input`, `choose`, `alert`, `form` funktionieren nur in `async`-Funktionen mit `await` **und** nur, wenn der Nutzer
   die Funktion direkt aufruft (Skripte-Menü JS, PRG-Menü, Favoritentaste, Befehlszeile). Aus einem RPL-Programm oder `rpl.run` heraus führt eine
   Frage zum Fehler „Script Needs Input; Run It Directly“. Bricht der Nutzer ab, endet die Funktion ohne Änderung am Stack.
+- **Eine Funktion, die ein `form` öffnet, nimmt keine Werte vom Stack:** keine Parameter oder nur solche mit
+  Standardwert (`function gas(p = null)`; die zählen nicht). Sonst bricht sie bei leerem Stack mit „Too Few Arguments“
+  ab, bevor das Formular erscheint. Felder stattdessen mit `value` vorbelegen, z.B. aus einer Variablen:
+  `let v = null; try { v = rpl.recall("V") } catch (e) {}`. Das Ergebnis kommt wie gewohnt mit `return` auf den Stack.
+<!-- module: forms -->
+- **Live-Formular:** Felder auch mit `output: true` (nur Anzeige) bzw. `solve: true` (=-Taste); drittes Argument
+  `{ update(werte, geändert), solve(werte, index) }` (synchron, nicht `async`): `update` läuft beim Öffnen
+  (`geändert` = `null`) und nach jeder Änderung und gibt neue Werte zurück (Array nach Index oder Objekt nach
+  Beschriftung, `undefined` = unverändert, `null` = leer; das Feld, in dem getippt wird, bleibt), `solve` gibt den Wert
+  des Felds `index` zurück (danach `update`); Fehler darin erscheinen im Formular und beenden das Skript nicht;
+  Stack-/Variablenänderungen in den Rückrufen werden verworfen; berechnete Zahlen werden im Anzeigeformat gezeigt,
+  aber exakt weitergegeben.
+<!-- /module -->
 - Skripte laufen nicht im Hintergrund: Ein langes RPL-Programm, das in den Hintergrund wechselt, kann keine
   Skriptfunktionen aufrufen.
 
+<!-- module: games -->
 ## Spiele mit `game`
 
 `return await game({ width, height, background, controls, fullScreen, update(dt, input), draw(g) })` in einer `async function`
@@ -121,6 +135,8 @@ oben links, seitenrichtig skaliert) ersetzt Stack und Favoritenleiste; das Taste
 - Zustand in Variablen der umgebenden Funktion halten. Pro Bild höchstens 100 000 Schleifendurchläufe; Fehler beenden
   das Spiel. Nur bei direktem Aufruf (nicht aus RPL-Programmen).
 
+<!-- /module -->
+
 ## Befehle des Rechners über `rpl.run`
 
 `rpl.run` versteht die komplette Befehlszeile: Zahlen, `(re, im)`, `#FFh`, `'NAME'`, `"Text"`, `{ … }`, `[ … ]`,
@@ -129,6 +145,42 @@ für √). Beispiele: `+ - * / ^ NEG ABS INV SQ √ XROOT EXP LN LOG ALOG SIN CO
 ROLL DEPTH CLEAR`, `STO RCL PURGE`, `→LIST LIST→ GET PUT SIZE SORT REVLIST ΣLIST`, `→ARRY ARRY→ DET INV TRN
 IDN DOT CROSS`, `CONVERT UBASE UVAL`, `ROOT SOLVE ∫ Σ ∂ PROOT`, `Σ+ MEAN SDEV LR`, `DEG RAD n FIX STD HEX`.
 Die vollständige Liste zeigt die Befehlssuche der App.
+
+## Eingebaute Numerik zuerst
+
+Der Rechner hat getestete numerische Verfahren. **Schreibe nie eine eigene Näherung** (Bisektion, Newton, Simpson,
+Reihen, Schleifen über kleine Schritte) für etwas, das ein Rechnerbefehl kann – rufe den Befehl mit `rpl.run` auf:
+
+| Aufgabe | Befehl (Stack vorher → nachher) |
+|---|---|
+| Nullstelle von f(X) nahe einem Startwert | `start 'f(X)' ROOT → x` (auch `'GL' 'X' start ROOT`) |
+| Gleichung nach einer Variablen lösen | `'GL' 'X' SOLVE → x` (speichert das Ergebnis in X) |
+| bestimmtes Integral | `a b 'f(X)' ∫ → Wert` |
+| Summe über einen Index | `'I' anfang ende 'f(I)' Σ → Wert` |
+| Ableitung beim aktuellen Wert von X | `'f(X)' 'X' ∂ → Wert` |
+| Nullstellen / Wert eines Polynoms | `[an … a0] PROOT → [Nullstellen]`, `[an … a0] x PEVAL → p(x)` |
+| Statistik, Verteilungen, Finanzen | `Σ+ MEAN SDEV LR`, `NDIST UTPN`, `TVMROOT AMORT NPV IRR%` |
+
+Werte als **lokale Variablen** übergeben, mit `→ name « … »`: `rpl.run("→ a « … »", a)` legt `a` auf den Stack, das
+Programm übernimmt ihn als lokale Variable, und `rpl.run` liefert Ebene 1. Es entstehen keine globalen Variablen. Eine
+lokale Variable nicht `x` oder `X` nennen (das ist die unabhängige Variable des Ausdrucks).
+
+```js
+// Nullstelle mit ROOT: 2 kubikwurzel → 1.25992104989
+function kubikwurzel(a) {
+  return rpl.run("→ a « 1 'X^3-a' ROOT »", a)
+}
+
+// Integral mit ∫: 3 flaecheQuadrat → 9 (∫ x² von 0 bis b)
+function flaecheQuadrat(b) {
+  return rpl.run("→ b « 0 b 'X^2' ∫ »", b)
+}
+
+// Summe mit Σ: 4 quadratsumme → 30 (1² + … + n²)
+function quadratsumme(n) {
+  return rpl.run("→ n « 'I' 1 n 'I^2' Σ »", n)
+}
+```
 
 ## Muster
 
@@ -160,8 +212,7 @@ function vielfache3(x) {
 
 // Rechnerbefehle nutzen: Nullstelle von x² − a (Startwert 1): 2 wurzelNum → 1.414…
 function wurzelNum(a) {
-  rpl.store("A", a)
-  return rpl.run("'X^2-A' 'X' 1 ROOT")
+  return rpl.run("→ a « 1 'X^2-a' ROOT »", a)
 }
 
 // Dialog: fragt nach Kapital und Laufzeit (nur über das PRG-Menü oder die Befehlszeile)
@@ -180,17 +231,20 @@ function _runden(x, stellen) {
 }
 ```
 
+<!-- module: app -->
 ## Apple Intelligence in der App
 
 Der Editor der App hat selbst eine KI-Hilfe (Apple Intelligence auf dem Gerät, ✨-Menü: Funktion erstellen, Fehler
 beheben, erklären, Hilfe-Kommentar). Sie bekommt eine Kurzfassung dieser Regeln (`ScriptAssistantPrompt.instructions`)
 und nur eine Funktion als Kontext. Für längere Skripte oder mehrere Funktionen auf einmal gilt diese Anleitung.
+<!-- /module -->
 
 ## Checkliste vor der Ausgabe
 
 - [ ] Jede Befehlsfunktion hat einen gültigen, nicht reservierten Namen (kein HP-48-Befehl wie `sum`, `max`).
 - [ ] Parameterreihenfolge = Stack-Reihenfolge (letzter Parameter = Ebene 1).
 - [ ] Mehrere Ergebnisse als flaches Array; Listen/Vektoren/Einheiten über `rpl.run`.
+- [ ] Keine eigene Näherung, wo es einen Rechnerbefehl gibt (ROOT, SOLVE, ∫, Σ, ∂, PROOT, Statistik, Finanzen).
 - [ ] Winkel mit `rpl.sin` usw., wenn der Winkelmodus des Rechners gelten soll.
 - [ ] Ausgaben mit `print`, nicht `console.log`. Kein `fetch`, `setTimeout`, `import`.
 - [ ] Dialoge nur in `async function` mit `await`.
